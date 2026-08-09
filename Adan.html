@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZeenDraft | Content Draft Orchestrator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f6f7f9;
+            --surface: #ffffff;
+            --border: #e4e7ec;
+            --border-strong: #d0d5dd;
+            --text: #101828;
+            --text-muted: #667085;
+            --text-faint: #98a2b3;
+            --accent: #3538cd;
+            --accent-hover: #2d2fae;
+            --accent-soft: #eef0ff;
+            --success: #067647;
+            --success-soft: #ecfdf3;
+            --danger: #b42318;
+            --danger-soft: #fef3f2;
+            --radius: 12px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            background-image:
+                radial-gradient(circle at 1px 1px, #e4e7ec 1px, transparent 0);
+            background-size: 28px 28px;
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 20px;
+        }
+
+        .shell {
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .brandrow {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+
+        .mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .mark svg { width: 17px; height: 17px; }
+
+        .brandtext h1 {
+            font-size: 15px;
+            font-weight: 600;
+            margin: 0;
+            letter-spacing: -0.01em;
+        }
+
+        .brandtext p {
+            font-size: 12.5px;
+            color: var(--text-faint);
+            margin: 1px 0 0;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 12px 32px -12px rgba(16, 24, 40, 0.08);
+            overflow: hidden;
+        }
+
+        .card-head {
+            padding: 24px 28px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-head h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0 0 4px;
+            letter-spacing: -0.01em;
+        }
+
+        .card-head p {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .card-body { padding: 24px 28px 28px; }
+
+        .field { margin-bottom: 18px; }
+
+        .field label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 7px;
+            letter-spacing: 0.01em;
+        }
+
+        .field label .req { color: var(--accent); margin-left: 2px; }
+
+        .field input {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border-strong);
+            background: #fcfcfd;
+            font-family: inherit;
+            font-size: 14.5px;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+
+        .field input::placeholder { color: var(--text-faint); }
+
+        .field input:hover { border-color: var(--text-faint); }
+
+        .field input:focus {
+            border-color: var(--accent);
+            background: #fff;
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        .field input.error {
+            border-color: var(--danger);
+        }
+
+        .field-error {
+            font-size: 12px;
+            color: var(--danger);
+            margin-top: 6px;
+            display: none;
+        }
+
+        .field-error.show { display: block; }
+
+        /* pipeline */
+        .pipeline {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 20px 0 22px;
+        }
+
+        .pipe-step {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pipe-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--border-strong);
+            flex-shrink: 0;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .pipe-label {
+            font-size: 11px;
+            font-family: 'IBM Plex Mono', monospace;
+            color: var(--text-faint);
+            white-space: nowrap;
+            transition: color 0.3s ease;
+        }
+
+        .pipe-line {
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+            transition: background 0.3s ease;
+        }
+
+        .pipe-step.active .pipe-dot {
+            background: var(--accent);
+            box-shadow: 0 0 0 4px var(--accent-soft);
+        }
+        .pipe-step.active .pipe-label { color: var(--accent); font-weight: 500; }
+        .pipe-step.done .pipe-dot { background: var(--success); }
+        .pipe-step.done .pipe-label { color: var(--success); }
+        .pipe-step.done + .pipe-line { background: var(--success); }
+
+        button.submit {
+            width: 100%;
+            padding: 13px;
+            border-radius: 8px;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-family: inherit;
+            font-size: 14.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.15s ease, transform 0.05s ease;
+        }
+
+        button.submit:hover:not(:disabled) { background: var(--accent-hover); }
+        button.submit:active:not(:disabled) { transform: scale(0.98); }
+        button.submit:disabled { opacity: 0.75; cursor: not-allowed; }
+
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255,255,255,0.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            display: none;
+        }
+
+        .spinner.show { display: inline-block; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .banner {
+            margin-top: 16px;
+            padding: 11px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            line-height: 1.4;
+        }
+
+        .banner.show { display: flex; }
+
+        .banner.success { background: var(--success-soft); color: var(--success); }
+        .banner.danger { background: var(--danger-soft); color: var(--danger); }
+
+        .banner svg { flex-shrink: 0; width: 15px; height: 15px; }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 22px;
+            font-size: 11.5px;
+            color: var(--text-faint);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="shell">
+        <div class="brandrow">
+            <div class="mark">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 12L10 18L20 6" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div class="brandtext">
+                <h1>AdanDraft</h1>
+                <p>content-draft-orchestrator · n8n</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <h2>New draft request</h2>
+                <p>Submit a topic and recipient. The workflow generates a draft and routes it to Adan Ahmed for approval.</p>
+            </div>
+
+            <div class="card-body">
+                <div class="pipeline" id="pipeline">
+                    <div class="pipe-step active" data-step="0">
+                        <div class="pipe-dot"></div>
+                        <span class="pipe-label">Requested</span>
+                    </div>
+                    <div class="pipe-line"></div>
+                    <div class="pipe-step" data-step="1">
+                        <div class="pipe-dot"></div>
+                        <span class="pipe-label">Generating</span>
+                    </div>
+                    <div class="pipe-line"></div>
+                    <div class="pipe-step" data-step="2">
+                        <div class="pipe-dot"></div>
+                        <span class="pipe-label">Awaiting approval</span>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="recipient_name">Recipient name <span class="req">*</span></label>
+                    <input type="text" id="recipient_name" placeholder="e.g. Abdullah">
+                    <div class="field-error" id="err_recipient">Enter a recipient name.</div>
+                </div>
+
+                <div class="field">
+                    <label for="topic">Campaign topic <span class="req">*</span></label>
+                    <input type="text" id="topic" placeholder="e.g. CS Hackathon 2026 Invitation">
+                    <div class="field-error" id="err_topic">Enter a campaign topic.</div>
+                </div>
+
+                <button class="submit" id="btnSubmit" onclick="sendToN8N()">
+                    <span class="spinner" id="spinner"></span>
+                    <span id="btnLabel">Generate draft</span>
+                </button>
+
+                <div class="banner success" id="bannerSuccess">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M8 12L11 15L16 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg>
+                    <span>Draft request sent. Adan Ahmed will review it shortly.</span>
+                </div>
+
+                <div class="banner danger" id="bannerError">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M12 8V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="0.5" fill="currentColor" stroke="currentColor"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg>
+                    <span id="errorText">Connection failed. Check the n8n webhook.</span>
+                </div>
+            </div>
+        </div>
+
+        <p class="footer-note">Powered by The Adan · 2026</p>
+    </div>
+
+    <script>
+        // ── config ──────────────────────────────────────────────
+        const WEBHOOK_URL = 'http://localhost:5678/webhook-test/HLA';
+        // ────────────────────────────────────────────────────────
+
+        const recipientField = document.getElementById('recipient_name');
+        const topicField = document.getElementById('topic');
+        const btn = document.getElementById('btnSubmit');
+        const btnLabel = document.getElementById('btnLabel');
+        const spinner = document.getElementById('spinner');
+        const bannerSuccess = document.getElementById('bannerSuccess');
+        const bannerError = document.getElementById('bannerError');
+        const errorText = document.getElementById('errorText');
+        const pipelineSteps = document.querySelectorAll('.pipe-step');
+
+        function setPipeline(activeIndex, doneUpTo = -1) {
+            pipelineSteps.forEach((step, i) => {
+                step.classList.toggle('active', i === activeIndex);
+                step.classList.toggle('done', i <= doneUpTo && i !== activeIndex);
+            });
+        }
+
+        function validate() {
+            let valid = true;
+
+            if (!recipientField.value.trim()) {
+                recipientField.classList.add('error');
+                document.getElementById('err_recipient').classList.add('show');
+                valid = false;
+            } else {
+                recipientField.classList.remove('error');
+                document.getElementById('err_recipient').classList.remove('show');
+            }
+
+            if (!topicField.value.trim()) {
+                topicField.classList.add('error');
+                document.getElementById('err_topic').classList.add('show');
+                valid = false;
+            } else {
+                topicField.classList.remove('error');
+                document.getElementById('err_topic').classList.remove('show');
+            }
+
+            return valid;
+        }
+
+        [recipientField, topicField].forEach(field => {
+            field.addEventListener('input', () => {
+                field.classList.remove('error');
+                const errId = field.id === 'recipient_name' ? 'err_recipient' : 'err_topic';
+                document.getElementById(errId).classList.remove('show');
+            });
+        });
+
+        async function sendToN8N() {
+            bannerSuccess.classList.remove('show');
+            bannerError.classList.remove('show');
+
+            if (!validate()) return;
+
+            btn.disabled = true;
+            btnLabel.textContent = 'Sending';
+            spinner.classList.add('show');
+            setPipeline(1, 0);
+
+            try {
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        topic: topicField.value.trim(),
+                        recipient_name: recipientField.value.trim(),
+                        requester: 'Adan Ahmed'
+                    })
+                });
+
+                if (!response.ok) throw new Error('Webhook returned ' + response.status);
+
+                setPipeline(2, 1);
+                bannerSuccess.classList.add('show');
+                recipientField.value = '';
+                topicField.value = '';
+                btnLabel.textContent = 'Draft sent';
+
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btnLabel.textContent = 'Generate draft';
+                    spinner.classList.remove('show');
+                    bannerSuccess.classList.remove('show');
+                    setPipeline(0, -1);
+                }, 3200);
+
+            } catch (error) {
+                console.error('Error:', error);
+                errorText.textContent = 'Connection failed. Check the n8n webhook.';
+                bannerError.classList.add('show');
+                btn.disabled = false;
+                btnLabel.textContent = 'Generate draft';
+                spinner.classList.remove('show');
+                setPipeline(0, -1);
+            }
+        }
+    </script>
+</body>
+</html>
